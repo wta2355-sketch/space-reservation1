@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공간 예약 스케줄</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f7f4;--surface:#fff;--border:#e8e5df;--border2:#d4d0c8;
+  --text:#1a1916;--text2:#6b6860;--text3:#a8a49c;
+  --radius:10px;--radius-sm:6px;
+}
+body{font-family:'Pretendard',-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:20px 16px}
+.container{max-width:960px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.brand{font-size:17px;font-weight:600;display:flex;align-items:center;gap:7px}
+.brand-dot{width:8px;height:8px;border-radius:50%;background:#7F77DD}
+.conn-status{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--border2);flex-shrink:0}
+.dot.ok{background:#1D9E75}.dot.saving{background:#BA7517}.dot.err{background:#E24B4A}
+.topbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.view-tabs{display:flex;border:1px solid var(--border2);border-radius:var(--radius-sm);overflow:hidden}
+.view-tab{padding:6px 14px;font-size:13px;font-weight:500;cursor:pointer;background:transparent;border:none;color:var(--text2);font-family:inherit;transition:all .15s}
+.view-tab.active{background:var(--surface);color:var(--text)}
+.nav-grp{display:flex;align-items:center;gap:6px}
+.btn{padding:6px 12px;font-size:13px;font-family:inherit;font-weight:500;cursor:pointer;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);transition:all .15s}
+.btn:hover{background:var(--bg)}
+.btn:active{transform:scale(0.97)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-primary{border-color:#93c5fd!important;color:#1e40af!important}
+.btn-primary:hover{background:#eff6ff!important}
+.btn-del{border-color:#fca5a5!important;color:#991b1b!important}
+.btn-del:hover{background:#fef2f2!important}
+.period-label{font-size:15px;font-weight:600;min-width:130px;text-align:center}
+.right-bar{margin-left:auto}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:9px 13px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.leg-dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.dow-hdr{background:#f0ede8;text-align:center;font-size:11px;font-weight:600;color:var(--text2);padding:7px 0}
+.mday{background:var(--surface);min-height:80px;padding:5px;cursor:pointer;transition:background .1s}
+.mday:hover{background:#faf9f7}
+.mday.other{background:#f5f3ef}
+.mday.today .day-num{background:var(--text);color:#fff;border-radius:50%}
+.day-num{font-size:12px;font-weight:600;color:var(--text2);width:22px;height:22px;display:flex;align-items:center;justify-content:center;margin-bottom:3px}
+.day-bk{font-size:10px;padding:2px 5px;border-radius:3px;margin-bottom:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;font-weight:500}
+.day-more{font-size:10px;color:var(--text3);padding-left:3px}
+.day-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.grid-scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:680px;table-layout:fixed}
+.th-t{width:58px;font-size:11px;color:var(--text3);text-align:right;padding-right:8px;vertical-align:top;padding-top:4px;font-weight:500;background:#faf9f7;border-right:1px solid var(--border)}
+.th-s{font-size:11px;font-weight:600;color:var(--text2);text-align:center;padding:7px 3px;border-left:1px solid var(--border);background:#faf9f7}
+.cell{border-left:1px solid var(--border);border-top:1px solid #f0ede8;height:22px;cursor:pointer;position:relative;transition:background .08s}
+.cell:hover{background:#f5f3ef}
+.cell.h0{border-top-color:var(--border)}
+.bk-block{position:absolute;left:2px;right:2px;top:1px;bottom:1px;border-radius:4px;display:flex;align-items:flex-start;padding:2px 4px;font-size:9px;font-weight:600;overflow:hidden;z-index:1;cursor:pointer;line-height:1.4}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:20px;width:320px;max-width:100%;box-shadow:0 8px 32px rgba(0,0,0,.12)}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:14px}
+.modal label{font-size:12px;font-weight:500;color:var(--text2);display:block;margin:10px 0 4px}
+.modal input,.modal select,.modal textarea{width:100%;font-size:13px;font-family:inherit;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);outline:none;transition:border .15s}
+.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:#7F77DD}
+.modal textarea{height:52px;resize:vertical}
+.mbtns{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+.mbtns .btn{font-size:13px}
+.tip{font-size:11px;color:var(--text3);margin-top:8px}
+.spin{display:inline-block;animation:spin .8s linear infinite}
+.loading{position:fixed;inset:0;background:rgba(248,247,244,0.8);display:flex;align-items:center;justify-content:center;z-index:50;font-size:14px;color:var(--text2)}
+.loading.hide{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="loading" id="loadingScreen">&#8635; 예약 데이터 불러오는 중...</div>
+<div class="container">
+  <header>
+    <div class="brand"><div class="brand-dot"></div>공간 예약 관리</div>
+    <div class="conn-status"><div class="dot" id="connDot"></div><span id="connMsg">연결 중...</span></div>
+  </header>
+  <div class="topbar">
+    <div class="view-tabs">
+      <button class="view-tab active" id="tabMonth" onclick="setView('month')">&#128197; 월간</button>
+      <button class="view-tab" id="tabDay" onclick="setView('day')">&#128336; 일간</button>
+    </div>
+    <div class="nav-grp">
+      <button class="btn btn-sm" onclick="navPrev()">&#8249;</button>
+      <span class="period-label" id="periodLabel"></span>
+      <button class="btn btn-sm" onclick="navNext()">&#8250;</button>
+      <button class="btn btn-sm" onclick="goToday()">오늘</button>
+    </div>
+    <div class="right-bar">
+      <button class="btn btn-sm" onclick="syncNow()"><span id="syncIcon">&#8635;</span> 새로고침</button>
+    </div>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#7F77DD"></div>1층 전시관</div>
+    <div class="leg"><div class="leg-dot" style="background:#1D9E75"></div>1층 도서관</div>
+    <div class="leg"><div class="leg-dot" style="background:#378ADD"></div>2층 코워킹룸</div>
+    <div class="leg"><div class="leg-dot" style="background:#D85A30"></div>2층 강의실1</div>
+    <div class="leg"><div class="leg-dot" style="background:#D4537E"></div>2층 강의실2</div>
+    <div class="leg"><div class="leg-dot" style="background:#BA7517"></div>3층 강당</div>
+  </div>
+  <div id="viewMonth"></div>
+  <div id="viewDay" style="display:none"></div>
+  <p class="tip" id="tipTxt">ⓘ 날짜 클릭 시 일간 뷰 이동 · 예약 블록 클릭 시 상세/삭제</p>
+</div>
+<div class="modal-overlay" id="modalOverlay" onclick="overlayClick(event)">
+  <div class="modal">
+    <h3 id="mTitle">예약 추가</h3>
+    <div id="mBody"></div>
+    <div class="mbtns" id="mBtns"></div>
+  </div>
+</div>
+<script>
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwezJ7RUlv7RWXyF85xB_xJNPtkWCxjEf7RQd9yaNHnFeYcskyrAMXqFDTO8r-l1WnV/exec';
+const SPACES=['1층 전시관','1층 도서관','2층 코워킹룸','2층 강의실1','2층 강의실2','3층 강당'];
+const COLORS=['#7F77DD','#1D9E75','#378ADD','#D85A30','#D4537E','#BA7517'];
+const TXTS=['#3C3489','#085041','#0C447C','#712B13','#72243E','#633806'];
+const SH=9,EH=22,SLOTS=(EH-SH)*2;
+
+let bookings={};
+let view='month';
+let curDate=new Date();
+
+function dkey(d){return d.toISOString().slice(0,10)}
+function s2t(s){const h=SH+Math.floor(s/2),m=s%2?'30':'00';return`${String(h).padStart(2,'0')}:${m}`}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+
+function setConn(state,msg){
+  document.getElementById('connDot').className='dot'+(state==='ok'?' ok':state==='saving'?' saving':state==='err'?' err':'');
+  document.getElementById('connMsg').textContent=msg;
+}
+
+async function fetchBookings(){
+  setConn('saving','불러오는 중...');
+  try{
+    const r=await fetch(SCRIPT_URL+'?t='+Date.now(),{method:'GET',cache:'no-cache'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    bookings={};
+    data.forEach(row=>{
+      if(!row.date)return;
+      const dateStr=String(row.date).trim().slice(0,10);
+      if(!bookings[dateStr])bookings[dateStr]=[];
+      bookings[dateStr].push({
+        id:String(row.id),date:dateStr,
+        space:parseInt(row.space),name:String(row.name||''),
+        start:parseInt(row.start),end:parseInt(row.end),memo:String(row.memo||'')
+      });
+    });
+    const total=Object.values(bookings).reduce((s,a)=>s+a.length,0);
+    setConn('ok','연결됨 · '+total+'건');
+    render();
+  }catch(e){
+    setConn('err','연결 실패: '+e.message);
+  }finally{
+    document.getElementById('loadingScreen').classList.add('hide');
+  }
+}
+
+async function pushBooking(payload){
+  try{
+    const r=await fetch(SCRIPT_URL,{method:'POST',cache:'no-cache',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return true;
+  }catch(e){return false;}
+}
+
+async function syncNow(){
+  const icon=document.getElementById('syncIcon');
+  icon.classList.add('spin');
+  await fetchBookings();
+  setTimeout(()=>icon.classList.remove('spin'),600);
+}
+
+function setView(v){
+  view=v;
+  document.getElementById('tabMonth').classList.toggle('active',v==='month');
+  document.getElementById('tabDay').classList.toggle('active',v==='day');
+  document.getElementById('viewMonth').style.display=v==='month'?'':'none';
+  document.getElementById('viewDay').style.display=v==='day'?'':'none';
+  document.getElementById('tipTxt').textContent=v==='month'
+    ?'ⓘ 날짜 클릭 시 일간 뷰 이동 · 예약 블록 클릭 시 상세/삭제'
+    :'ⓘ 빈 셀 클릭으로 예약 추가 · 예약 블록 클릭으로 상세/삭제';
+  render();
+}
+function navPrev(){if(view==='month'){curDate=new Date(curDate.getFullYear(),curDate.getMonth()-1,1);}else{curDate.setDate(curDate.getDate()-1);}render();}
+function navNext(){if(view==='month'){curDate=new Date(curDate.getFullYear(),curDate.getMonth()+1,1);}else{curDate.setDate(curDate.getDate()+1);}render();}
+function goToday(){curDate=new Date();render();}
+
+function render(){
+  const lbl=document.getElementById('periodLabel');
+  if(view==='month'){lbl.textContent=`${curDate.getFullYear()}년 ${curDate.getMonth()+1}월`;renderMonth();}
+  else{const dw=['일','월','화','수','목','금','토'];lbl.textContent=`${curDate.getMonth()+1}월 ${curDate.getDate()}일 (${dw[curDate.getDay()]})`;renderDay();}
+}
+
+function renderMonth(){
+  const el=document.getElementById('viewMonth');
+  const y=curDate.getFullYear(),m=curDate.getMonth();
+  const first=new Date(y,m,1),last=new Date(y,m+1,0);
+  const startDow=first.getDay(),today=new Date();
+  let html='<div class="month-grid">';
+  ['일','월','화','수','목','금','토'].forEach(d=>{html+=`<div class="dow-hdr">${d}</div>`;});
+  const total=Math.ceil((startDow+last.getDate())/7)*7;
+  for(let i=0;i<total;i++){
+    const dn=i-startDow+1,isOther=dn<1||dn>last.getDate();
+    const d=isOther?null:new Date(y,m,dn),isTod=d&&sameDay(d,today);
+    html+=`<div class="mday${isOther?' other':''}${isTod?' today':''}"${d?` onclick="clickMonthDay(${y},${m},${dn})"`:''}>`;
+    if(d){
+      html+=`<div class="day-num">${dn}</div>`;
+      const bks=(bookings[dkey(d)]||[]).slice().sort((a,b)=>a.start-b.start);
+      bks.slice(0,3).forEach(bk=>{
+        const safe=JSON.stringify(bk).replace(/"/g,'&quot;');
+        html+=`<div class="day-bk" style="background:${COLORS[bk.space]}22;color:${TXTS[bk.space]}" onclick="event.stopPropagation();openView(${safe})">${SPACES[bk.space]} ${s2t(bk.start)} ${bk.name}</div>`;
+      });
+      if(bks.length>3)html+=`<div class="day-more">+${bks.length-3}개 더</div>`;
+    }
+    html+='</div>';
+  }
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+function clickMonthDay(y,m,d){curDate=new Date(y,m,d);setView('day');}
+
+function renderDay(){
+  const el=document.getElementById('viewDay');
+  const bks=bookings[dkey(curDate)]||[];
+  let html='<div class="day-wrap"><div class="grid-scroll"><table><thead><tr><th class="th-t"></th>';
+  SPACES.forEach(s=>{html+=`<th class="th-s">${s}</th>`;});
+  html+='</tr></thead><tbody>';
+  for(let s=0;s<SLOTS;s++){
+    html+=`<tr><td class="th-t">${s%2===0?s2t(s):''}</td>`;
+    for(let sp=0;sp<SPACES.length;sp++){
+      const bk=bks.find(b=>b.space===sp&&s>=b.start&&s<b.end);
+      html+=`<td class="cell${s%2===0?' h0':''}${bk?' booked':''}" data-slot="${s}" data-sp="${sp}" style="${bk?`background:${COLORS[sp]}18`:''}" ${bk?`onclick="event.stopPropagation();openView(${JSON.stringify(bk).replace(/"/g,'&quot;')})"`:''}>`;
+      if(bk&&s===bk.start){
+        const h=(bk.end-bk.start)*22-2;
+        html+=`<div class="bk-block" style="height:${h}px;background:${COLORS[sp]}44;color:${TXTS[bk.space]}">${bk.name||'예약'}</div>`;
+      }
+      html+='</td>';
+    }
+    html+='</tr>';
+  }
+  html+='</tbody></table></div></div>';
+  el.innerHTML=html;
+  el.querySelectorAll('.cell:not(.booked)').forEach(td=>{
+    td.addEventListener('click',()=>openAdd(parseInt(td.dataset.slot),parseInt(td.dataset.sp)));
+  });
+}
+
+function openAdd(slot,sp){
+  document.getElementById('mTitle').textContent='예약 추가';
+  const ds=dkey(curDate);
+  const spOpts=SPACES.map((s,i)=>`<option value="${i}"${i===sp?'selected':''}>${s}</option>`).join('');
+  const stOpts=Array.from({length:SLOTS},(_,i)=>`<option value="${i}"${i===slot?'selected':''}>${s2t(i)}</option>`).join('');
+  const enOpts=Array.from({length:SLOTS},(_,i)=>`<option value="${i}"${i===Math.min(slot+2,SLOTS-1)?'selected':''}>${s2t(i)}</option>`).join('');
+  document.getElementById('mBody').innerHTML=`
+    <label>날짜</label><input type="date" id="mDate" value="${ds}">
+    <label>공간</label><select id="mSp">${spOpts}</select>
+    <label>예약자명</label><input type="text" id="mName" placeholder="홍길동">
+    <label>시작</label><select id="mSt">${stOpts}</select>
+    <label>종료</label><select id="mEn">${enOpts}</select>
+    <label>메모</label><textarea id="mMemo" placeholder="연락처, 목적 등"></textarea>`;
+  document.getElementById('mBtns').innerHTML=`<button class="btn" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="doAdd()">저장</button>`;
+  showModal();
+  setTimeout(()=>document.getElementById('mName').focus(),50);
+}
+
+async function doAdd(){
+  const dateVal=document.getElementById('mDate').value;
+  const sp=parseInt(document.getElementById('mSp').value);
+  const name=document.getElementById('mName').value.trim()||'예약';
+  const st=parseInt(document.getElementById('mSt').value);
+  const en=parseInt(document.getElementById('mEn').value);
+  const memo=document.getElementById('mMemo').value.trim();
+  if(en<=st){alert('종료 시간이 시작 시간보다 늦어야 합니다.');return;}
+  const existing=bookings[dateVal]||[];
+  const conflict=existing.find(b=>b.space===sp&&!(en<=b.start||st>=b.end));
+  if(conflict){alert(`${SPACES[sp]}에 겹치는 예약이 있습니다.\n(${s2t(conflict.start)}~${s2t(conflict.end)} ${conflict.name})`);return;}
+  const bk={id:Date.now().toString(36)+Math.random().toString(36).slice(2),date:dateVal,space:sp,name,start:st,end:en,memo};
+  if(!bookings[dateVal])bookings[dateVal]=[];
+  bookings[dateVal].push(bk);
+  closeModal();render();
+  const ok=await pushBooking({action:'add',booking:bk});
+  if(!ok)alert('Google Sheets 저장 실패. Apps Script 배포 설정을 확인해주세요.');
+  else await fetchBookings();
+}
+
+async function doDelete(id,date){
+  if(!confirm('이 예약을 삭제할까요?'))return;
+  closeModal();
+  if(bookings[date])bookings[date]=bookings[date].filter(b=>b.id!==id);
+  render();
+  const ok=await pushBooking({action:'delete',id});
+  if(!ok)alert('Google Sheets 삭제 실패.');
+  else await fetchBookings();
+}
+
+function openView(bk){
+  if(typeof bk==='string')bk=JSON.parse(bk);
+  document.getElementById('mTitle').textContent='예약 상세';
+  document.getElementById('mBody').innerHTML=`
+    <label>날짜</label><div style="font-size:13px;padding:3px 0">${bk.date}</div>
+    <label>공간</label><div style="font-size:13px;padding:3px 0">${SPACES[bk.space]}</div>
+    <label>예약자명</label><div style="font-size:14px;font-weight:600;padding:3px 0">${bk.name||'(없음)'}</div>
+    <label>시간</label><div style="font-size:13px;padding:3px 0">${s2t(bk.start)} ~ ${s2t(bk.end)}</div>
+    ${bk.memo?`<label>메모</label><div style="font-size:12px;color:#6b6860;padding:3px 0">${bk.memo}</div>`:''}`;
+  document.getElementById('mBtns').innerHTML=`<button class="btn btn-del" onclick="doDelete('${bk.id}','${bk.date}')">&#128465; 삭제</button><button class="btn" onclick="closeModal()">닫기</button>`;
+  showModal();
+}
+
+function showModal(){document.getElementById('modalOverlay').classList.add('show');}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('show');}
+function overlayClick(e){if(e.target===document.getElementById('modalOverlay'))closeModal();}
+
+fetchBookings();
+</script>
+</body>
+</html>
